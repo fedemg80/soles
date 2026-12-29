@@ -211,13 +211,27 @@ async function getJson(u) {
   finally { clearTimeout(t); }
 }
 const year = d => (String(d || '').match(/\d{4}/) || [''])[0];
+const fromVolume = v => ({ title: [v.title, v.subtitle].filter(Boolean).join(': '), author: (v.authors || []).join(', '), summary: v.description || '', publisher: v.publisher || '', year: year(v.publishedDate), pages: v.pageCount || '', cover: ((v.imageLinks || {}).thumbnail || '').replace(/^http:/, 'https:') });
+async function googleItems(q, key) {
+  const j = await getJson('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=10&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(key));
+  return (j && j.items || []).filter(x => x.volumeInfo && x.volumeInfo.title);
+}
 async function fromGoogle(isbn) {
   const key = conf('gkey'); if (!key) return null;
-  const j = await getJson('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn + '&key=' + encodeURIComponent(key));
-  const it = (j && j.items || []).find(x => { const ids = (x.volumeInfo.industryIdentifiers || []).filter(i => /^ISBN/.test(i.type)); return !ids.length || ids.some(i => toIsbn13(i.identifier) === isbn); });
-  if (!it) return null;
-  const v = it.volumeInfo;
-  return { title: [v.title, v.subtitle].filter(Boolean).join(': '), author: (v.authors || []).join(', '), summary: v.description || '', publisher: v.publisher || '', year: year(v.publishedDate), pages: v.pageCount || '', cover: ((v.imageLinks || {}).thumbnail || '').replace(/^http:/, 'https:') };
+  const ids = x => (x.volumeInfo.industryIdentifiers || []).filter(i => /^ISBN/.test(i.type)), same = x => ids(x).some(i => toIsbn13(i.identifier) === isbn);
+  const byIsbn = await googleItems('isbn:' + isbn, key);
+  const it = byIsbn.find(same) || byIsbn.find(x => !ids(x).length) || (await googleItems(isbn, key)).find(same);
+  return it ? fromVolume(it.volumeInfo) : null;
+}
+async function byTitle(title, author) {
+  const g = async () => { const key = conf('gkey'); return key ? (await googleItems((title + ' ' + author).trim(), key)).map(x => fromVolume(x.volumeInfo)) : []; };
+  const o = async () => {
+    const j = await getJson('https://openlibrary.org/search.json?limit=5&fields=title,author_name,cover_i,first_publish_year&title=' + encodeURIComponent(title) + (author ? '&author=' + encodeURIComponent(author) : ''));
+    return (j && j.docs || []).map(d => ({ title: d.title || '', author: (d.author_name || []).join(', '), year: d.first_publish_year || '', cover: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-L.jpg' : '' }));
+  };
+  const res = await Promise.allSettled([g(), o()]), seen = new Set();
+  const list = res.flatMap(x => x.status === 'fulfilled' ? x.value : []).filter(b => { const k = fold(b.title + '|' + b.author); return b.title && !seen.has(k) && seen.add(k); }).slice(0, 8);
+  return { list, failed: res.some(x => x.status === 'rejected') };
 }
 async function fromOpenLibrary(isbn) {
   const k = 'ISBN:' + isbn, j = await getJson('https://openlibrary.org/api/books?bibkeys=' + k + '&format=json&jscmd=data');
@@ -247,7 +261,7 @@ async function fetchBook(isbn) {
   const got = res.map(r => r.status === 'fulfilled' ? r.value : null).filter(Boolean), b = { isbn };
   for (const f of got) for (const k in f) if (!b[k]) b[k] = f[k];
   let msg = '';
-  if (!got.length) msg = res.some(r => r.status === 'rejected') ? 'No pude consultar los catálogos. Revisá la conexión (o tu clave de Google Books). Podés completar los datos a mano.' : 'Este ISBN no aparece en los catálogos.' + (conf('gkey') ? '' : ' Falta tu clave de Google Books en Ajustes: con ella se encuentran más libros.') + ' Podés completar el título y sacarle una foto a la tapa.';
+  if (!got.length) msg = res.some(r => r.status === 'rejected') ? 'No pude consultar los catálogos. Revisá la conexión (o tu clave de Google Books). Podés completar los datos a mano.' : 'Este ISBN no aparece en los catálogos.' + (conf('gkey') ? '' : ' Falta tu clave de Google Books en Ajustes: con ella se encuentran más libros.') + ' Escribí el título y tocá «Buscar datos» para buscarlo por nombre.';
   else if (res[0].status === 'rejected') msg = 'Google Books no respondió. Revisá tu clave en Ajustes. Usé los datos de Open Library.';
   return { b, found: got.length > 0, msg };
 }
@@ -267,7 +281,7 @@ function openBook(b, replace, msg) {
   job++;
   cur = Object.assign({ id: '', rating: null, status: 'pendiente', cover: '' }, b);
   for (const f of FIELDS) $('f-' + f).value = cur[f] || '';
-  dirty = !cur.id;
+  dirty = !cur.id; $('cands').hidden = true;
   $('del').hidden = !cur.id;
   $('bookMsg').hidden = !msg; $('bookMsg').textContent = msg || '';
   fillCover($('bCover'), cur); drawArc(); drawSeg(); go('book', replace);
@@ -328,19 +342,50 @@ $('shotGo').onclick = () => {
 };
 $('gallery').onclick = () => $('photoFile').click();
 $('refill').onclick = async () => {
-  const isbn = toIsbn13($('f-isbn').value), t = cur;
-  if (!isbn) return toast('Para buscar hace falta un ISBN válido.');
-  $('refill').disabled = true; $('refill').textContent = 'Buscando…';
-  const { b, found, msg } = await fetchBook(isbn);
+  const isbn = toIsbn13($('f-isbn').value), title = $('f-title').value.trim(), author = $('f-author').value.trim(), t = cur;
+  if (!isbn && !title) return toast('Escribí el título o el ISBN para buscar.');
+  $('refill').disabled = true; $('refill').textContent = 'Buscando…'; $('cands').hidden = true;
+  const { b, found, msg } = isbn ? await fetchBook(isbn) : { b: {}, found: false, msg: '' };
+  const enough = found && b.summary && b.cover, more = !enough && title ? await byTitle(title, author) : null;
   $('refill').disabled = false; $('refill').textContent = 'Buscar datos';
   if (t !== cur || view !== 'book') return;
-  let n = 0; // completa solo lo vacío: nunca pisa lo escrito
+  const n = fillEmpty(b);
+  if (more && more.list.length) {
+    $('bookMsg').hidden = !more.failed; $('bookMsg').textContent = 'Un catálogo no respondió, así que la lista puede estar incompleta. Revisá tu clave de Google Books.';
+    showCands(more.list);
+    return toast('Elegí tu libro de la lista.');
+  }
+  const m = more && !found ? (more.failed ? 'No pude consultar todos los catálogos. Revisá la conexión y tu clave de Google Books.' : 'Tampoco apareció por título. Podés completarlo a mano y sacarle una foto a la tapa.') : msg;
+  $('bookMsg').hidden = !m; $('bookMsg').textContent = m;
+  toast(n ? 'Completé lo que faltaba. Revisalo y guardá.' : found ? 'No encontré datos nuevos.' : title ? 'No encontré ese libro.' : 'No está por ISBN. Escribí el título y buscá otra vez.');
+  if (!found && !title) $('f-title').focus();
+};
+function fillEmpty(b) { // completa solo lo vacío: nunca pisa lo escrito
+  let n = 0;
   for (const f of FIELDS) if (b[f] && !$('f-' + f).value.trim()) { $('f-' + f).value = b[f]; n++; }
   if (b.cover && !cur.cover) { cur.cover = b.cover; fillCover($('bCover'), cur); n++; cacheCover(cur); }
   if (n) dirty = true;
-  $('bookMsg').hidden = !msg; $('bookMsg').textContent = msg;
-  toast(n ? 'Completé lo que faltaba. Revisalo y guardá.' : found ? 'No encontré datos nuevos.' : 'No encontré ese libro.');
-};
+  return n;
+}
+function showCands(list) {
+  $('candList').replaceChildren(...list.map(b => {
+    const li = document.createElement('li'), r = document.createElement('button'); r.type = 'button'; r.className = 'row';
+    const c = document.createElement('div'); c.className = 'cover'; fillCover(c, b);
+    const i = document.createElement('div'); i.className = 'info';
+    const t = document.createElement('b'); t.textContent = b.title;
+    const s = document.createElement('small'); s.textContent = [b.author, b.publisher, b.year].filter(Boolean).join(', ');
+    i.append(t, s); r.append(c, i);
+    r.onclick = () => {
+      $('cands').hidden = true; dirty = true;
+      $('f-title').value = b.title; if (b.author) $('f-author').value = b.author;
+      fillEmpty({ ...b, pages: '' }); // puede ser otra edición: las páginas no se copian
+      toast('Datos cargados. Revisalos y guardá.'); scrollTo(0, 0);
+    };
+    li.append(r); return li;
+  }));
+  $('cands').hidden = false; scrollTo(0, 0);
+}
+$('candNo').onclick = () => { $('cands').hidden = true; };
 $('photoFile').onchange = async e => {
   const f = e.target.files[0], t = cur; e.target.value = ''; if (!f) return;
   try { t.cover = await shrink(f); dirty = true; if (t === cur) fillCover($('bCover'), t); } catch { toast('No pude leer esa imagen.'); }

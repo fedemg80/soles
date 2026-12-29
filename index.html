@@ -121,6 +121,7 @@ h2.sec{font:600 26px/1.2 var(--serif);margin:28px 0 6px}
 
 <section class="view" id="v-book" hidden>
   <p class="note" id="bookMsg" role="status" hidden></p>
+  <div id="cands" hidden><h2 class="sec">¿Es alguno de estos?</h2><ul id="candList"></ul><button class="link" id="candNo">Ninguno</button></div>
   <div class="head"><div class="cover big" id="bCover"></div><div class="side"><button class="btn alt" id="photo">Sacar foto</button><button class="btn alt" id="gallery">Elegir de galería</button><button class="btn alt" id="refill">Buscar datos</button><input type="file" id="photoFile" accept="image/*" hidden></div></div>
   <label>Tus Soles</label>
   <div class="arc" id="arc" role="group" aria-label="Calificación en Soles"><button type="button" class="step" id="less" style="left:27%" aria-label="Medio Sol menos">−</button><button type="button" class="step" id="more" style="left:73%" aria-label="Medio Sol más">+</button></div>
@@ -172,6 +173,6 @@ h2.sec{font:600 26px/1.2 var(--serif);margin:28px 0 6px}
 <div id="shot" role="dialog" aria-label="Sacar foto de la tapa" hidden><video playsinline muted></video><div id="frame"></div><p>Encuadrá la tapa en el marco</p><div class="bar"><button class="btn alt" id="shotNo">Cancelar</button><button class="btn" id="shotGo" disabled>Sacar foto</button></div></div>
 <div id="toast" role="status" hidden></div>
 <script src="zxing.min.js" defer></script>
-<script src="app.js" defer></script>
+<script src="app.js?v=8" defer></script>
 </body>
 </html>
