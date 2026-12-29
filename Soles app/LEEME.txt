@@ -1,0 +1,32 @@
+SOLES - cómo ponerla en el celular
+
+1. Creá una cuenta en github.com y un repositorio público llamado "soles".
+2. Subí todos los archivos de esta carpeta, sueltos (index.html tiene que quedar en el primer nivel).
+3. En el repositorio: Settings > Pages > Source: "Deploy from a branch" > rama main, carpeta / (root) > Save.
+4. En unos minutos Pages muestra la dirección. Abrila en el celular:
+   - Android (Chrome): menú > Agregar a pantalla principal / Instalar.
+   - iPhone (Safari): Compartir > Agregar a inicio.
+   Instalala antes de cargar libros y usala siempre desde ese ícono.
+
+El repositorio público contiene solo el código. Tus libros no van ahí.
+
+CLAVE DE GOOGLE BOOKS (opcional)
+En console.cloud.google.com creá un proyecto, habilitá "Books API" y creá una clave de API en Credenciales.
+Restringila a "Books API" y a la dirección web de tu app. Pegala en Soles > Ajustes. No la subas a GitHub.
+
+COPIA AUTOMÁTICA (recomendada, para no perder los libros)
+1. En GitHub creá OTRO repositorio, PRIVADO, llamado "soles-datos". No uses el de la app, que es público.
+2. En GitHub: tu foto > Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token.
+   - Repository access: "Only select repositories" > soles-datos.
+   - Permissions: Contents > Read and write.
+   - Expiration: "No expiration", o la fecha que prefieras. Si vence (o pasa un año sin uso), la app avisa y pegás una nueva.
+3. En la app: Ajustes > Copia automática. Escribí tuusuario/soles-datos, pegá la llave y tocá Conectar.
+La llave es como una contraseña: pegala solo en la app.
+Celular nuevo: abrí la app, conectá el mismo repositorio y los libros vuelven.
+Usala en un celular por vez: no combina cambios hechos en dos equipos.
+
+COPIA EN UN ARCHIVO
+Ajustes > Exportar biblioteca.
+
+El lector de códigos incluido (zxing.min.js) es @zxing/library 0.21.3, de código abierto.
+Tipografía: Cormorant Garamond, licencia SIL Open Font License.
