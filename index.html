@@ -57,7 +57,7 @@ label{display:block;font-weight:600;margin:18px 0 6px}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--mut)}
 .chips button,.seg button{border:1.5px solid var(--line);background:transparent;border-radius:12px;min-height:44px;padding:0 14px;white-space:nowrap}
 .chips [aria-pressed=true],.seg [aria-pressed=true]{background:var(--btn);color:var(--on);border-color:var(--btn);font-weight:650}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg button{padding:0 4px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg button{padding:0 4px}.seg.two{grid-template-columns:1fr 1fr}
 ul{list-style:none;margin:0;padding:0}
 .row{display:flex;gap:14px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 0;align-items:center}
 .cover{width:60px;height:88px;flex:none;border-radius:3px 6px 6px 3px;overflow:hidden;background:#c3dcc9;color:var(--on);display:grid;place-items:center;box-shadow:0 2px 7px #0000001f;position:relative}
@@ -69,6 +69,7 @@ ul{list-style:none;margin:0;padding:0}
 .info b{font:600 22px/1.1 var(--serif);display:block;overflow-wrap:anywhere}
 .info small{color:var(--mut);font-size:14px;display:block;margin-top:3px}
 .tag{display:inline-block;background:var(--tag);border-radius:4px;padding:2px 8px;margin-top:6px;font-size:14px;overflow-wrap:anywhere}
+.tag.from{background:var(--btn);color:var(--on)}
 .score{flex:none;align-self:flex-start;text-align:center;font:600 21px/1 var(--serif);font-variant-numeric:lining-nums;width:42px;padding:9px 0 19px;margin-top:-14px;background:var(--ribbon);clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%)}
 .score svg{display:block;margin:0 auto 4px;width:20px;height:20px}
 .dots{grid-template-columns:repeat(3,1fr)}.dots button::before{content:"";display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:7px;vertical-align:-2px;border:1px solid #0002;background:var(--c)}
@@ -80,7 +81,7 @@ ul{list-style:none;margin:0;padding:0}
 .dock>div{max-width:608px;margin:auto;display:flex;gap:10px}
 .head{display:flex;gap:16px;margin-top:18px;align-items:flex-end}.head .btn{min-height:46px;padding:0 8px}.side{flex:1;display:grid;gap:10px}
 #shot{position:fixed;inset:0;background:#000;z-index:15;overflow:hidden}#shot video{width:100%;height:100%;object-fit:cover;display:block}
-#frame{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);height:min(66vh,118vw);aspect-ratio:2/3;border:3px solid #fbe7b8;border-radius:8px;box-shadow:0 0 0 200vmax #0007}
+#frame{position:absolute;left:50%;top:41%;transform:translate(-50%,-50%);height:min(60vh,118vw);aspect-ratio:2/3;border:3px solid #fbe7b8;border-radius:8px;box-shadow:0 0 0 200vmax #0007}
 #shot p{position:absolute;left:0;right:0;top:calc(10px + env(safe-area-inset-top));margin:0;text-align:center;color:#fff}
 #shot .bar{position:absolute;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:480px;margin:auto}#shot .btn.alt{background:#fff;color:#3f4246;border:0}
 .arc{position:relative;width:100%;max-width:370px;margin:8px auto 0;aspect-ratio:2/1.18}
@@ -94,6 +95,8 @@ ul{list-style:none;margin:0;padding:0}
 .arc output b{display:block;font:600 62px/1 var(--serif);font-variant-numeric:lining-nums;color:var(--ink)}
 .link{background:none;border:0;text-decoration:underline;min-height:44px;color:var(--mut);display:block;margin:auto}
 #cam{position:relative;background:#000;border-radius:14px;overflow:hidden;margin-top:16px;aspect-ratio:4/3}
+#frame,#cam i{pointer-events:none}#shot .btn{padding:0 6px}
+.camBtns{display:flex;gap:10px;margin:12px 0}.camBtns .btn{padding:0 8px}
 #cam video{width:100%;height:100%;object-fit:cover}
 #cam i{position:absolute;inset:28% 10%;border:3px solid #fbe7b8;border-radius:10px}
 .note{color:var(--mut);font-size:15px}.err{color:var(--bad)}
@@ -123,6 +126,8 @@ h2.sec{font:600 26px/1.2 var(--serif);margin:28px 0 6px}
 <section class="view" id="v-add" hidden>
   <div id="cam"><video playsinline muted></video><i></i></div>
   <p class="note" id="scanMsg" role="status"></p>
+  <div class="camBtns"><button class="btn alt" id="codePhoto">Foto del código</button><button class="btn alt" id="camSwap" hidden>Cambiar cámara</button></div>
+  <input type="file" id="codeFile" accept="image/*" capture="environment" hidden>
   <button class="btn alt" id="rescan" hidden>Volver a escanear</button>
   <label for="isbn">O escribí el ISBN</label>
   <form class="isbn" id="isbnForm"><input id="isbn" inputmode="text" autocomplete="off" placeholder="978…"><button class="btn">Buscar</button></form>
@@ -139,7 +144,9 @@ h2.sec{font:600 26px/1.2 var(--serif);margin:28px 0 6px}
   <button class="link" id="unrate">Quitar calificación</button>
   <label for="f-review">Mini reseña</label><textarea id="f-review" placeholder="¿Qué te dejó este libro?"></textarea>
   <label>Estado</label><div class="seg" id="seg"></div>
-  <label for="f-lent">Prestado a</label><input id="f-lent" placeholder="Vacío si lo tenés vos">
+  <label>¿De quién es el libro?</label><div class="seg two" id="own"></div>
+  <div id="lentBox"><label for="f-lent">Se lo presté a</label><input id="f-lent" placeholder="Vacío si lo tenés vos"></div>
+  <div id="fromBox" hidden><label for="f-from">¿Quién te lo prestó?</label><input id="f-from" placeholder="Nombre"></div>
   <label for="f-title">Título</label><input id="f-title">
   <label for="f-author">Autor</label><input id="f-author">
   <label for="f-summary">Resumen</label><textarea id="f-summary"></textarea>
@@ -182,9 +189,9 @@ h2.sec{font:600 26px/1.2 var(--serif);margin:28px 0 6px}
   <p><button class="btn alt" id="saveKey">Guardar clave</button></p>
 </section>
 </main>
-<div id="shot" role="dialog" aria-label="Sacar foto de la tapa" hidden><video playsinline muted></video><div id="frame"></div><p>Encuadrá la tapa en el marco</p><div class="bar"><button class="btn alt" id="shotNo">Cancelar</button><button class="btn" id="shotGo" disabled>Sacar foto</button></div></div>
+<div id="shot" role="dialog" aria-label="Sacar foto de la tapa" hidden><video playsinline muted></video><div id="frame"></div><p>Encuadrá la tapa en el marco</p><div class="bar"><button class="btn alt" id="shotNo">Cancelar</button><button class="btn" id="shotGo" disabled>Sacar foto</button><button class="btn alt" id="shotNative">Cámara del celular</button><button class="btn alt" id="shotSwap">Cambiar cámara</button></div><input type="file" id="shotFile" accept="image/*" capture="environment" hidden></div>
 <div id="toast" role="status" hidden></div>
 <script src="zxing.min.js" defer></script>
-<script src="app.js?v=9" defer></script>
+<script src="app.js?v=12" defer></script>
 </body>
 </html>

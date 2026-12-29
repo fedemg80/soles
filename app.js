@@ -1,7 +1,13 @@
 'use strict';
 const $ = id => document.getElementById(id);
+if (!$('f-from')) { // pantalla vieja con código nuevo: avisar en vez de mostrar la app vacía
+  document.body.textContent = 'Soles se está actualizando. Tus libros siguen guardados. Cerrá la app y volvé a abrirla en unos minutos.';
+  document.body.style.padding = '32px';
+  throw new Error('versiones mezcladas');
+}
 const STATES = { pendiente: 'Pendiente', leyendo: 'Leyendo', leido: 'Leído' };
-const FIELDS = ['title', 'author', 'summary', 'publisher', 'year', 'pages', 'isbn', 'review', 'lent'];
+const OWN = { propio: 'Propio', prestado: 'Prestado' };
+const FIELDS = ['title', 'author', 'summary', 'publisher', 'year', 'pages', 'isbn', 'review', 'lent', 'from'];
 const SUN = '<svg class="sun" viewBox="0 0 24 24" aria-hidden="true" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="5" stroke="none"/><path d="M12 1.8v2.4M12 19.8v2.4M1.8 12h2.4M19.8 12h2.4M4.8 4.8l1.7 1.7M17.5 17.5l1.7 1.7M4.8 19.2l1.7-1.7M17.5 6.5l1.7-1.7"/></svg>';
 const BOOK = '<svg viewBox="0 0 150 120" aria-hidden="true"><g transform="translate(43 4) scale(2.7)" class="sun" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5" stroke="none"/><path d="M12 1.8v2.4M1.8 12h2.4M19.8 12h2.4M4.8 4.8l1.7 1.7M17.5 6.5l1.7-1.7"/></g><path d="M75 62C58 48 34 46 12 52v52c22-6 46-4 63 10 17-14 41-16 63-10V52c-22-6-46-4-63 10Z" fill="#fffafc" stroke="#8fb39a" stroke-width="2.5" stroke-linejoin="round"/><path d="M75 62v52M26 64c13-2 25-1 36 5M26 77c13-2 25-1 36 5M26 90c13-2 25-1 36 5M124 64c-13-2-25-1-36 5M124 77c-13-2-25-1-36 5M124 90c-13-2-25-1-36 5" fill="none" stroke="#c9dccd" stroke-width="2" stroke-linecap="round"/></svg>';
 const CLOTH = ['#f5cdd7', '#bfe0dd', '#d3e3c5', '#c8deef', '#f9e4b2', '#f9d6c3'];
@@ -133,12 +139,12 @@ function drawShelf() {
 }
 function renderList() {
   paintSync();
-  const n = k => books.filter(b => k === 'todos' || (k === 'prestado' ? b.lent : b.status === k)).length;
-  chips($('chips'), [['todos', 'Todos'], ['leido', 'Leídos'], ['leyendo', 'Leyendo'], ['pendiente', 'Pendientes'], ['prestado', 'Prestados']]
-    .map(([k, t]) => [k, t + ' ' + n(k)]), filter, k => { filter = k; renderList(); });
+  const is = (b, k) => k === 'todos' || (k === 'preste' ? !!b.lent : k === 'ajeno' ? b.own === 'prestado' : b.status === k);
+  chips($('chips'), [['todos', 'Todos'], ['leido', 'Leídos'], ['leyendo', 'Leyendo'], ['pendiente', 'Pendientes'], ['preste', 'Los que presté'], ['ajeno', 'Me prestaron']]
+    .map(([k, t]) => [k, t + ' ' + books.filter(b => is(b, k)).length]), filter, k => { filter = k; renderList(); });
   const q = fold($('q').value.trim()), s = $('sort').value;
-  const out = books.filter(b => (filter === 'todos' || (filter === 'prestado' ? b.lent : b.status === filter)) &&
-    (!q || fold([b.title, b.author, b.lent, b.isbn].join(' ')).includes(q)))
+  const out = books.filter(b => is(b, filter) &&
+    (!q || fold([b.title, b.author, b.lent, b.from, b.isbn].join(' ')).includes(q)))
     .sort((a, b) => s === 'az' ? a.title.localeCompare(b.title, 'es') : s === 'sun' ? (b.rating || 0) - (a.rating || 0) || b.added - a.added : b.added - a.added);
   $('list').replaceChildren(...out.map(b => {
     const li = document.createElement('li'), r = document.createElement('button'); r.className = 'row';
@@ -148,7 +154,8 @@ function renderList() {
     const a = document.createElement('small'); a.textContent = b.author || 'Autor sin cargar';
     const e = document.createElement('small'); e.textContent = STATES[b.status];
     i.append(t, a, e);
-    if (b.lent) { const l = document.createElement('span'); l.className = 'tag'; l.textContent = 'Prestado a ' + b.lent; i.append(l); } r.append(c, i);
+    const loan = b.own === 'prestado' ? (b.from ? 'Me lo prestó ' + b.from : 'Me lo prestaron') : b.lent ? 'Se lo presté a ' + b.lent : '';
+    if (loan) { const l = document.createElement('span'); l.className = b.own === 'prestado' ? 'tag from' : 'tag'; l.textContent = loan; i.append(l); } r.append(c, i);
     if (b.rating) { const p = document.createElement('div'); p.className = 'score'; p.innerHTML = SUN; p.append(b.rating); p.setAttribute('aria-label', soles(b.rating)); r.append(p); }
     r.onclick = () => openBook(b); li.append(r); return li;
   }));
@@ -163,6 +170,78 @@ $('gear').onclick = () => { $('owner').value = conf('owner'); $('repo').value = 
 let stream = null, scanT = 0, camRun = 0;
 const video = document.querySelector('#cam video');
 function stopCam() { camRun++; clearTimeout(scanT); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; }
+// En celulares con varias cámaras, el navegador puede dar la gran angular, que no enfoca de cerca.
+let backCams = [];
+async function openCam(zoom, alive) {
+  const size = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  const get = id => navigator.mediaDevices.getUserMedia({ video: id ? { deviceId: { exact: id }, ...size } : { facingMode: 'environment', ...size } });
+  const stop = x => x.getTracks().forEach(t => t.stop());
+  let s;
+  const saved = conf('cam');
+  try { s = await get(saved); } catch (e) { if (!saved) throw e; conf('cam', ''); s = await get(''); }
+  try {
+    const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    backCams = all.filter(d => /back|rear|tras|environment/i.test(d.label));
+    const main = backCams.find(d => /\b0,/.test(d.label));
+    if (!conf('cam') && main && alive() && s.getVideoTracks()[0].getSettings().deviceId !== main.deviceId) {
+      stop(s);
+      try { s = await get(main.deviceId); } catch { s = await get(''); }
+    }
+  } catch (e) { if (s.getVideoTracks()[0].readyState === 'ended') throw e; }
+  if (!alive()) { stop(s); return null; }
+  await tune(s, zoom);
+  return s;
+}
+async function tune(s, zoom, focus = 'continuous') {
+  const t = s.getVideoTracks()[0], c = t.getCapabilities ? t.getCapabilities() : {}, o = {};
+  if ((c.focusMode || []).includes(focus)) o.focusMode = focus;
+  if (c.zoom && c.zoom.max > 1) o.zoom = Math.min(c.zoom.max, Math.max(c.zoom.min, zoom)); // con zoom se sostiene más lejos, donde sí enfoca
+  if (Object.keys(o).length) try { await t.applyConstraints({ advanced: [o] }); } catch { /* sigue con el enfoque de fábrica */ }
+}
+async function refocus(s, zoom) { // tocar la imagen: enfocar de nuevo
+  if (!s) return;
+  await tune(s, zoom, 'single-shot');
+  setTimeout(() => { if (s.active) tune(s, zoom); }, 1800);
+}
+function nextCam(s) {
+  if (backCams.length < 2) return false;
+  const now = s && s.getVideoTracks()[0].getSettings().deviceId, i = backCams.findIndex(d => d.deviceId === now);
+  conf('cam', backCams[(i + 1) % backCams.length].deviceId);
+  return true;
+}
+video.onclick = () => refocus(stream, 2);
+$('camSwap').onclick = () => { if (nextCam(stream)) startCam(); };
+$('codePhoto').onclick = () => $('codeFile').click();
+$('codeFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  stopCam(); $('scanMsg').className = 'note'; $('scanMsg').textContent = 'Leyendo la foto…';
+  const isbn = await readPhoto(f);
+  if (view !== 'add') return;
+  if (isbn) return lookup(isbn);
+  await startCam();
+  $('scanMsg').className = 'note err'; $('scanMsg').textContent = 'No pude leer el código en la foto. Probá con más luz, bien derecho, o escribí el ISBN.';
+};
+async function readPhoto(file) {
+  const u = URL.createObjectURL(file);
+  try {
+    const img = await loadImg(u);
+    if ('BarcodeDetector' in window) try {
+      const hit = (await new BarcodeDetector({ formats: ['ean_13'] }).detect(img)).map(x => toIsbn13(x.rawValue)).find(Boolean);
+      if (hit) return hit;
+    } catch { /* se usa el lector incluido */ }
+    const Z = window.ZXing, rd = new Z.MultiFormatReader(), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+    rd.setHints(new Map([[Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13]], [Z.DecodeHintType.TRY_HARDER, true]]));
+    for (const side of [1200, 2000, 700]) for (const turn of [0, 1]) {
+      const k = Math.min(1, side / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k);
+      c.width = turn ? h : w; c.height = turn ? w : h;
+      if (turn) { x.translate(h, 0); x.rotate(Math.PI / 2); }
+      x.drawImage(img, 0, 0, w, h);
+      try { const n = toIsbn13(rd.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText()); if (n) return n; } catch { /* otra escala */ }
+      await new Promise(ok => setTimeout(ok));
+    }
+  } catch { /* imagen ilegible */ } finally { URL.revokeObjectURL(u); }
+  return null;
+}
 async function makeReader() {
   if ('BarcodeDetector' in window) {
     try {
@@ -185,11 +264,12 @@ async function makeReader() {
 async function startCam() {
   stopCam();
   const run = camRun; $('rescan').hidden = true; $('cam').hidden = false;
-  $('scanMsg').className = 'note'; $('scanMsg').textContent = 'Apuntá al código de barras de la contratapa.';
+  $('scanMsg').className = 'note'; $('scanMsg').textContent = 'Apuntá al código de barras a unos 20 cm. Tocá la imagen para enfocar.';
   try {
     if (!navigator.mediaDevices) throw 0;
-    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } });
-    if (run !== camRun) return s.getTracks().forEach(t => t.stop());
+    const s = await openCam(2, () => run === camRun);
+    if (!s) return;
+    $('camSwap').hidden = backCams.length < 2;
     stream = s; video.srcObject = s; await video.play();
     const read = await makeReader();
     const tick = async () => {
@@ -293,12 +373,16 @@ async function cacheCover(target) { // guarda la imagen para verla sin conexión
 /* ---------- ficha ---------- */
 function openBook(b, replace, msg) {
   job++;
-  cur = Object.assign({ id: '', rating: null, status: 'pendiente', cover: '' }, b);
+  cur = Object.assign({ id: '', rating: null, status: 'pendiente', cover: '', own: 'propio' }, b);
   for (const f of FIELDS) $('f-' + f).value = cur[f] || '';
   dirty = !cur.id; $('cands').hidden = true;
   $('del').hidden = !cur.id;
   $('bookMsg').hidden = !msg; $('bookMsg').textContent = msg || '';
-  fillCover($('bCover'), cur); drawArc(); drawSeg(); go('book', replace);
+  fillCover($('bCover'), cur); drawArc(); drawSeg(); drawOwn(); go('book', replace);
+}
+function drawOwn() {
+  chips($('own'), Object.entries(OWN), cur.own, k => { cur.own = k; dirty = true; drawOwn(); });
+  $('lentBox').hidden = cur.own === 'prestado'; $('fromBox').hidden = cur.own !== 'prestado';
 }
 function drawSeg() { chips($('seg'), Object.entries(STATES), cur.status, k => { cur.status = k; dirty = true; drawSeg(); }); }
 function rate(n) {
@@ -329,19 +413,24 @@ $('v-book').addEventListener('input', () => { dirty = true; });
 const shotV = document.querySelector('#shot video');
 let shotS = null, shotRun = 0;
 function closeShot() { shotRun++; if (shotS) shotS.getTracks().forEach(t => t.stop()); shotS = null; shotV.srcObject = null; $('shot').hidden = true; }
-$('photo').onclick = async () => {
+$('photo').onclick = () => { history.pushState({ v: 'book' }, ''); openShot(); };
+async function openShot() {
   closeShot();
-  const run = shotRun; $('shotGo').disabled = true; $('shot').hidden = false; history.pushState({ v: 'book' }, '');
+  const run = shotRun; $('shotGo').disabled = true; $('shot').hidden = false;
   try {
-    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
-    if (run !== shotRun) return s.getTracks().forEach(t => t.stop());
+    const s = await openCam(1, () => run === shotRun);
+    if (!s) return;
+    $('shotSwap').hidden = backCams.length < 2;
     shotS = s; shotV.srcObject = s; await shotV.play();
     if (run === shotRun) $('shotGo').disabled = false;
   } catch {
     if (run !== shotRun) return;
     history.back(); toast('No pude abrir la cámara. Revisá el permiso o elegí una foto de la galería.');
   }
-};
+}
+shotV.onclick = () => refocus(shotS, 1);
+$('shotSwap').onclick = () => { if (nextCam(shotS)) openShot(); };
+$('shotNative').onclick = () => { $('shotFile').click(); history.back(); };
 $('shotNo').onclick = () => history.back();
 $('shotGo').onclick = () => {
   const w = shotV.videoWidth, hh = shotV.videoHeight; if (!w) return;
@@ -400,12 +489,13 @@ function showCands(list) {
   $('cands').hidden = false; scrollTo(0, 0);
 }
 $('candNo').onclick = () => { $('cands').hidden = true; };
-$('photoFile').onchange = async e => {
+$('photoFile').onchange = $('shotFile').onchange = async e => {
   const f = e.target.files[0], t = cur; e.target.value = ''; if (!f) return;
   try { t.cover = await shrink(f); dirty = true; if (t === cur) fillCover($('bCover'), t); } catch { toast('No pude leer esa imagen.'); }
 };
 async function saveBook() {
   for (const f of FIELDS) cur[f] = $('f-' + f).value.trim();
+  cur[cur.own === 'prestado' ? 'lent' : 'from'] = ''; // solo vale el dato que corresponde
   if (!cur.title) { toast('Falta el título.'); $('f-title').focus(); return false; }
   const isNew = !cur.id, rec = { ...cur, id: cur.id || newId(), added: cur.added || Date.now() };
   try { await store('readwrite', s => s.put(rec)); }
@@ -523,7 +613,7 @@ $('saveKey').onclick = () => { conf('gkey', $('key').value.trim()); toast('Clave
 /* ---------- copia automática en un repositorio privado de GitHub ---------- */
 function clean(b) {
   if (!b || !b.title || !b.id) return null;
-  const r = { id: /^[\w-]{1,60}$/.test(b.id) ? String(b.id) : newId(), added: +b.added || Date.now(), status: Object.hasOwn(STATES, b.status) ? b.status : 'pendiente', rating: Number.isInteger(b.rating * 2) && b.rating >= 1 && b.rating <= 10 ? b.rating : null, cover: safeCover(b.cover) };
+  const r = { id: /^[\w-]{1,60}$/.test(b.id) ? String(b.id) : newId(), added: +b.added || Date.now(), status: Object.hasOwn(STATES, b.status) ? b.status : 'pendiente', rating: Number.isInteger(b.rating * 2) && b.rating >= 1 && b.rating <= 10 ? b.rating : null, cover: safeCover(b.cover), own: b.own === 'prestado' ? 'prestado' : 'propio' };
   for (const k of FIELDS) r[k] = String(b[k] || '');
   return r;
 }
