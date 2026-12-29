@@ -91,6 +91,7 @@ function paint(v) {
 }
 function go(v, replace) { history[replace ? 'replaceState' : 'pushState']({ v }, ''); paint(v); }
 addEventListener('popstate', e => {
+  if (!$('shot').hidden) return closeShot();
   const to = (e.state && e.state.v) || 'lib';
   if (view === 'book' && to !== 'share' && dirty && !confirm('Hay cambios sin guardar. ¿Salir igual?')) { history.pushState({ v: 'book' }, ''); return; }
   if ((to === 'book' || to === 'share') && !cur) { history.replaceState({ v: 'lib' }, ''); return paint('lib'); }
@@ -236,23 +237,29 @@ async function lookup(isbn) {
   if (dup) { toast('Ese libro ya está en tu biblioteca.'); return openBook(dup, true); }
   const me = ++job;
   $('cam').hidden = true; $('scanMsg').className = 'note'; $('scanMsg').textContent = 'Buscando ' + isbn + '…';
-  const res = await Promise.allSettled([fromGoogle(isbn), fromOpenLibrary(isbn)]);
+  const { b, msg } = await fetchBook(isbn);
   if (me !== job || view !== 'add') return;
-  const found = res.map(r => r.status === 'fulfilled' ? r.value : null).filter(Boolean), b = { isbn };
-  for (const f of found) for (const k in f) if (!b[k]) b[k] = f[k];
-  const failed = res.some(r => r.status === 'rejected');
-  let msg = '';
-  if (!found.length) msg = failed ? 'No pude consultar los catálogos. Revisá la conexión (o tu clave de Google Books). Podés completar los datos a mano.' : 'Este ISBN no aparece en los catálogos. Completá el título y sacale una foto a la tapa.';
-  else if (res[0].status === 'rejected') msg = 'Google Books no respondió. Revisá tu clave en Ajustes. Usé los datos de Open Library.';
   openBook(b, true, msg);
-  if (b.cover) {
-    const target = cur, url = b.cover;
-    try { // guarda la imagen para verla sin conexión, si el sitio lo permite
-      const r = await fetch(url); if (!r.ok) return;
-      const d = await shrink(await r.blob());
-      if (target.cover === url) { target.cover = d; if (cur === target) fillCover($('bCover'), target); if (books.some(x => x.id === target.id)) { const s = books.find(x => x.id === target.id); if (s.cover === url) { s.cover = d; await store('readwrite', o => o.put(s)); queue(s.id); } } }
-    } catch { /* queda el enlace */ }
-  }
+  if (b.cover) cacheCover(cur);
+}
+async function fetchBook(isbn) {
+  const res = await Promise.allSettled([fromGoogle(isbn), fromOpenLibrary(isbn)]);
+  const got = res.map(r => r.status === 'fulfilled' ? r.value : null).filter(Boolean), b = { isbn };
+  for (const f of got) for (const k in f) if (!b[k]) b[k] = f[k];
+  let msg = '';
+  if (!got.length) msg = res.some(r => r.status === 'rejected') ? 'No pude consultar los catálogos. Revisá la conexión (o tu clave de Google Books). Podés completar los datos a mano.' : 'Este ISBN no aparece en los catálogos.' + (conf('gkey') ? '' : ' Falta tu clave de Google Books en Ajustes: con ella se encuentran más libros.') + ' Podés completar el título y sacarle una foto a la tapa.';
+  else if (res[0].status === 'rejected') msg = 'Google Books no respondió. Revisá tu clave en Ajustes. Usé los datos de Open Library.';
+  return { b, found: got.length > 0, msg };
+}
+async function cacheCover(target) { // guarda la imagen para verla sin conexión, si el sitio lo permite
+  const url = target.cover;
+  try {
+    const r = await fetch(url); if (!r.ok) return;
+    const d = await shrink(await r.blob());
+    if (target.cover === url) { target.cover = d; if (cur === target) fillCover($('bCover'), target); }
+    const s = books.find(x => x.id === target.id);
+    if (s && s.cover === url) { s.cover = d; await store('readwrite', o => o.put(s)); queue(s.id); }
+  } catch { /* queda el enlace */ }
 }
 
 /* ---------- ficha ---------- */
@@ -291,7 +298,49 @@ function drawArc() {
 }
 $('unrate').onclick = () => { cur.rating = null; dirty = true; drawArc(); };
 $('v-book').addEventListener('input', () => { dirty = true; });
-$('photo').onclick = () => $('photoFile').click();
+const shotV = document.querySelector('#shot video');
+let shotS = null, shotRun = 0;
+function closeShot() { shotRun++; if (shotS) shotS.getTracks().forEach(t => t.stop()); shotS = null; shotV.srcObject = null; $('shot').hidden = true; }
+$('photo').onclick = async () => {
+  closeShot();
+  const run = shotRun; $('shotGo').disabled = true; $('shot').hidden = false; history.pushState({ v: 'book' }, '');
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    if (run !== shotRun) return s.getTracks().forEach(t => t.stop());
+    shotS = s; shotV.srcObject = s; await shotV.play();
+    if (run === shotRun) $('shotGo').disabled = false;
+  } catch {
+    if (run !== shotRun) return;
+    history.back(); toast('No pude abrir la cámara. Revisá el permiso o elegí una foto de la galería.');
+  }
+};
+$('shotNo').onclick = () => history.back();
+$('shotGo').onclick = () => {
+  const w = shotV.videoWidth, hh = shotV.videoHeight; if (!w) return;
+  // pasa el marco de la pantalla a los píxeles del video (object-fit: cover)
+  const v = shotV.getBoundingClientRect(), f = $('frame').getBoundingClientRect(), k = Math.max(v.width / w, v.height / hh);
+  const sx = Math.max(0, (f.left - v.left - (v.width - w * k) / 2) / k), sy = Math.max(0, (f.top - v.top - (v.height - hh * k) / 2) / k);
+  const sw = Math.min(w - sx, f.width / k), sh = Math.min(hh - sy, f.height / k);
+  const c = document.createElement('canvas'); c.height = Math.round(Math.min(800, sh)); c.width = Math.round(c.height * sw / sh);
+  c.getContext('2d').drawImage(shotV, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  cur.cover = c.toDataURL('image/jpeg', .85); dirty = true; fillCover($('bCover'), cur);
+  history.back(); toast('Tapa lista. No te olvides de guardar.');
+};
+$('gallery').onclick = () => $('photoFile').click();
+$('refill').onclick = async () => {
+  const isbn = toIsbn13($('f-isbn').value), t = cur;
+  if (!isbn) return toast('Para buscar hace falta un ISBN válido.');
+  $('refill').disabled = true; $('refill').textContent = 'Buscando…';
+  const { b, found, msg } = await fetchBook(isbn);
+  $('refill').disabled = false; $('refill').textContent = 'Buscar datos';
+  if (t !== cur || view !== 'book') return;
+  let n = 0; // completa solo lo vacío: nunca pisa lo escrito
+  for (const f of FIELDS) if (b[f] && !$('f-' + f).value.trim()) { $('f-' + f).value = b[f]; n++; }
+  if (b.cover && !cur.cover) { cur.cover = b.cover; fillCover($('bCover'), cur); n++; cacheCover(cur); }
+  if (n) dirty = true;
+  $('bookMsg').hidden = !msg; $('bookMsg').textContent = msg;
+  toast(n ? 'Completé lo que faltaba. Revisalo y guardá.' : found ? 'No encontré datos nuevos.' : 'No encontré ese libro.');
+};
 $('photoFile').onchange = async e => {
   const f = e.target.files[0], t = cur; e.target.value = ''; if (!f) return;
   try { t.cover = await shrink(f); dirty = true; if (t === cur) fillCover($('bCover'), t); } catch { toast('No pude leer esa imagen.'); }
