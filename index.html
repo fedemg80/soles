@@ -16,12 +16,13 @@
 :root{--bg:#f0f1f0;--card:#fff;--ink:#3d4a43;--mut:#5f6a64;--line:#d6dbd7;--off:#d3d8d4;--head:#dcebdf;--btn:#c3dcc9;}
 :root[data-color=rosa]{--bg:#f2f0f0;--card:#fff;--ink:#54404a;--mut:#735e67;--line:#dfd6d8;--off:#d9d3d4;--head:#f9e1e4;--btn:#f3c9d1;}
 :root[data-color=celeste]{--bg:#eff1f2;--card:#fff;--ink:#3a4958;--mut:#5b6977;--line:#d4dbe0;--off:#d1d7dc;--head:#dcebf5;--btn:#bfdaec;}
-@media(prefers-color-scheme:dark){:root{--ribbon:#6b5838;--tag:#6a4f42;--wood:#7a6257;--bad:#ffabb9;color-scheme:dark}
-:root{--bg:#1f2723;--card:#2b3530;--ink:#f0f5f0;--mut:#b3c0b7;--line:#404d45;--off:#4d5a52;--head:#2f3b34;--btn:#b4d1bb;}
-:root[data-color=rosa]{--bg:#2b2226;--card:#392d32;--ink:#f9eff1;--mut:#cbb4bb;--line:#524047;--off:#604d54;--head:#43333a;--btn:#ecbcc6;}
-:root[data-color=celeste]{--bg:#1e262d;--card:#2a343d;--ink:#eff5f9;--mut:#afbec9;--line:#3e4b56;--off:#4c5a66;--head:#2f3c47;--btn:#accce1;}}
+:root[data-mode=dark]{--ribbon:#6b5838;--tag:#6a4f42;--wood:#7a6257;--bad:#ffabb9;color-scheme:dark}
+:root[data-mode=dark]{--bg:#1f2723;--card:#2b3530;--ink:#f0f5f0;--mut:#b3c0b7;--line:#404d45;--off:#4d5a52;--head:#2f3b34;--btn:#b4d1bb;}
+:root[data-mode=dark][data-color=rosa]{--bg:#2b2226;--card:#392d32;--ink:#f9eff1;--mut:#cbb4bb;--line:#524047;--off:#604d54;--head:#43333a;--btn:#ecbcc6;}
+:root[data-mode=dark][data-color=celeste]{--bg:#1e262d;--card:#2a343d;--ink:#eff5f9;--mut:#afbec9;--line:#3e4b56;--off:#4c5a66;--head:#2f3c47;--btn:#accce1;}
 @font-face{font-family:"Garamond Soles";src:url(garamond.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:"Garamond Soles";src:url(garamond-italica.woff2) format("woff2");font-weight:500;font-style:italic;font-display:swap}
+@font-face{font-family:"Caligrafia Soles";src:url("caligrafia.woff2?v=10") format("woff2");font-display:swap}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -30,9 +31,17 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid #d99a2b;outline-offset:2px}
 .view{max-width:640px;margin:0 auto;padding:0 16px calc(110px + env(safe-area-inset-bottom))}
 header{background:var(--head);padding:calc(14px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5}
-header>div{max-width:608px;margin:auto;display:flex;align-items:center;gap:12px;min-height:44px}
-h1{font:600 30px/1.05 var(--serif);margin:0;flex:1;overflow-wrap:anywhere}
-header button{background:none;border:0;min-width:44px;min-height:44px;font-size:16px;padding:0 6px}
+header>div{max-width:608px;margin:auto;position:relative;display:grid;place-items:center;min-height:44px}
+h1{font:600 30px/1.05 var(--serif);margin:0;padding:0 78px;text-align:center;overflow-wrap:anywhere}
+header button{position:absolute;top:0;background:none;border:0;min-width:44px;min-height:44px;font-size:16px;padding:0 6px}
+#back{left:0}#gear{right:0}
+#dawn{display:none;width:190px;height:44px;margin-top:2px}
+#dawn .rule{stroke:var(--mut);stroke-opacity:.55;fill:none}
+.home header{position:static;padding-bottom:16px}
+.home #dawn{display:block}
+.home h1{padding:0 8px;font-weight:400}
+.home h1 small{display:block;font:italic 500 21px/1.1 var(--serif);color:var(--mut);margin-top:4px}
+.home h1 span{display:block;font:400 60px/1.15 "Caligrafia Soles",cursive;padding:0 6px}
 .btn{border:0;border-radius:12px;min-height:50px;padding:0 18px;background:var(--btn);color:var(--on);font-weight:650;width:100%}
 .btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .btn.bad{background:transparent;color:var(--bad)}
@@ -44,6 +53,8 @@ label{display:block;font-weight:600;margin:18px 0 6px}
 .tools{display:grid;grid-template-columns:1fr auto;gap:8px;margin:16px 0 10px}
 .tools select{width:auto}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:3px;margin:0 -3px 14px}
+.chips{scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--mut)}
 .chips button,.seg button{border:1.5px solid var(--line);background:transparent;border-radius:12px;min-height:44px;padding:0 14px;white-space:nowrap}
 .chips [aria-pressed=true],.seg [aria-pressed=true]{background:var(--btn);color:var(--on);border-color:var(--btn);font-weight:650}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg button{padding:0 4px}
@@ -94,13 +105,13 @@ h2.sec{font:600 26px/1.2 var(--serif);margin:28px 0 6px}
 </style>
 </head>
 <body>
-<header><div><button id="back" aria-label="Volver" hidden>Volver</button><h1 id="title">Soles</h1><button id="gear">Ajustes</button></div></header>
+<header><div><button id="back" aria-label="Volver" hidden>Volver</button><svg id="dawn" viewBox="0 0 190 44" aria-hidden="true"><path class="rule" d="M4 38h66M120 38h66"/><circle cx="4" cy="38" r="1.8" fill="var(--sun)"/><circle cx="186" cy="38" r="1.8" fill="var(--sun)"/><g fill="var(--sun)" stroke="var(--sun)" stroke-width="2.6" stroke-linecap="round"><path d="M82 38a13 13 0 0 1 26 0Z" stroke="none"/><path d="M95 19V11M81.500 24.500 76 19M108.500 24.500 114 19M76.500 34 70 31.500M113.500 34 120 31.500"/></g></svg><h1 id="title">Soles</h1><button id="gear">Ajustes</button></div></header>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="half" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0"><stop offset=".5" style="stop-color:var(--sun)"/><stop offset=".5" style="stop-color:var(--off)"/></linearGradient></svg>
 <main>
 <section class="view" id="v-lib">
   <svg class="shelf" id="shelf" viewBox="0 0 400 84" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
-  <div class="tools"><input id="q" type="search" placeholder="Buscar título, autor, préstamo" aria-label="Buscar">
+  <div class="tools"><input id="q" type="search" placeholder="Buscar libro o autor" aria-label="Buscar por título, autor o préstamo">
   <select id="sort" aria-label="Ordenar"><option value="new">Recientes</option><option value="sun">Más Soles</option><option value="az">Título</option></select></div>
   <div class="chips" id="chips"></div>
   <p class="note" id="syncBar" role="status" hidden></p>
@@ -151,6 +162,7 @@ h2.sec{font:600 26px/1.2 var(--serif);margin:28px 0 6px}
   <label for="owner">¿De quién es la biblioteca?</label><input id="owner" maxlength="30" placeholder="Nombre">
   <p class="note">Aparece en la portada y al pie de las tarjetas.</p>
   <label>Color</label><div class="seg dots" id="colors"></div>
+  <label>Apariencia</label><div class="seg" id="modes"></div>
   <h2 class="sec">Copia automática</h2>
   <p class="note" id="syncState" role="status"></p>
   <label for="repo">Repositorio privado</label><input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="usuario/soles-datos">
@@ -173,6 +185,6 @@ h2.sec{font:600 26px/1.2 var(--serif);margin:28px 0 6px}
 <div id="shot" role="dialog" aria-label="Sacar foto de la tapa" hidden><video playsinline muted></video><div id="frame"></div><p>Encuadrá la tapa en el marco</p><div class="bar"><button class="btn alt" id="shotNo">Cancelar</button><button class="btn" id="shotGo" disabled>Sacar foto</button></div></div>
 <div id="toast" role="status" hidden></div>
 <script src="zxing.min.js" defer></script>
-<script src="app.js?v=8" defer></script>
+<script src="app.js?v=9" defer></script>
 </body>
 </html>
