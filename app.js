@@ -12,9 +12,15 @@ const COLORS = { // fondo, texto, texto suave, borde, sol apagado, encabezado, m
   celeste: ['Celeste', '#eff1f2', '#3a4958', '#5b6977', '#bfdaec', '#d1d7dc', '#dcebf5', '#bfdaec'],
 };
 const color = () => Object.hasOwn(COLORS, conf('color')) ? conf('color') : 'salvia';
+const MODES = { claro: 'Clara', oscuro: 'Oscura', auto: 'Automática' }, night = matchMedia('(prefers-color-scheme:dark)');
+const mode = () => Object.hasOwn(MODES, conf('mode')) ? conf('mode') : 'claro';
+const isDark = () => mode() === 'oscuro' || mode() === 'auto' && night.matches;
+night.addEventListener('change', () => applyColor());
 function applyColor() {
+  document.documentElement.dataset.mode = isDark() ? 'dark' : 'light';
+  chips($('modes'), Object.entries(MODES), mode(), k => { conf('mode', k); applyColor(); });
   document.documentElement.dataset.color = color();
-  document.querySelector('meta[name=theme-color]').content = matchMedia('(prefers-color-scheme:dark)').matches ? getComputedStyle(document.documentElement).getPropertyValue('--head').trim() : COLORS[color()][6];
+  document.querySelector('meta[name=theme-color]').content = isDark() ? getComputedStyle(document.documentElement).getPropertyValue('--head').trim() : COLORS[color()][6];
   chips($('colors'), Object.entries(COLORS).map(([k, c]) => [k, c[0]]), color(), k => { conf('color', k); applyColor(); });
   [...$('colors').children].forEach((b, i) => b.style.setProperty('--c', Object.values(COLORS)[i][7]));
 }
@@ -81,10 +87,18 @@ async function shrink(blob) {
 
 /* ---------- navegación ---------- */
 const TITLES = { lib: 'Soles', add: 'Agregar libro', book: 'Libro', share: 'Compartir', set: 'Ajustes' };
+function paintTitle(v) {
+  document.body.classList.toggle('home', v === 'lib');
+  if (v !== 'lib') { $('title').textContent = TITLES[v]; return; }
+  const owner = conf('owner'), n = document.createElement('span'); n.textContent = owner || 'Soles';
+  if (owner.length > 12) n.style.fontSize = '40px';
+  const s = document.createElement('small'); s.textContent = owner ? 'Biblioteca de ' : 'Mi biblioteca';
+  $('title').replaceChildren(...(owner ? [s, n] : [n, s]));
+}
 function paint(v) {
   view = v;
   for (const k in TITLES) $('v-' + k).hidden = k !== v;
-  $('title').textContent = v === 'lib' && conf('owner') ? 'Biblioteca de ' + conf('owner') : TITLES[v]; $('back').hidden = v === 'lib'; $('gear').hidden = v !== 'lib';
+  paintTitle(v); $('back').hidden = v === 'lib'; $('gear').hidden = v !== 'lib';
   if (v !== 'add') stopCam();
   if (v === 'lib') { job++; cur = null; dirty = false; renderList(); }
   scrollTo(0, 0);
