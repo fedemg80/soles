@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Soles</title>
+<meta name="description" content="Mi biblioteca, calificada en Soles">
+<meta name="theme-color" content="#dcebdf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Soles">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--on:#3f4246;--sun:#f3b94f;--ribbon:#fbe7b8;--tag:#f9dccb;--wood:#e6cfc0;--bad:#a8324a;--serif:"Garamond Soles",Garamond,Palatino,Georgia,serif;color-scheme:light}
+:root{--bg:#f0f1f0;--card:#fff;--ink:#3d4a43;--mut:#5f6a64;--line:#d6dbd7;--off:#d3d8d4;--head:#dcebdf;--btn:#c3dcc9;}
+:root[data-color=rosa]{--bg:#f2f0f0;--card:#fff;--ink:#54404a;--mut:#735e67;--line:#dfd6d8;--off:#d9d3d4;--head:#f9e1e4;--btn:#f3c9d1;}
+:root[data-color=celeste]{--bg:#eff1f2;--card:#fff;--ink:#3a4958;--mut:#5b6977;--line:#d4dbe0;--off:#d1d7dc;--head:#dcebf5;--btn:#bfdaec;}
+@media(prefers-color-scheme:dark){:root{--ribbon:#6b5838;--tag:#6a4f42;--wood:#7a6257;--bad:#ffabb9;color-scheme:dark}
+:root{--bg:#1f2723;--card:#2b3530;--ink:#f0f5f0;--mut:#b3c0b7;--line:#404d45;--off:#4d5a52;--head:#2f3b34;--btn:#b4d1bb;}
+:root[data-color=rosa]{--bg:#2b2226;--card:#392d32;--ink:#f9eff1;--mut:#cbb4bb;--line:#524047;--off:#604d54;--head:#43333a;--btn:#ecbcc6;}
+:root[data-color=celeste]{--bg:#1e262d;--card:#2a343d;--ink:#eff5f9;--mut:#afbec9;--line:#3e4b56;--off:#4c5a66;--head:#2f3c47;--btn:#accce1;}}
+@font-face{font-family:"Garamond Soles";src:url(garamond.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Garamond Soles";src:url(garamond-italica.woff2) format("woff2");font-weight:500;font-style:italic;font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #d99a2b;outline-offset:2px}
+.view{max-width:640px;margin:0 auto;padding:0 16px calc(110px + env(safe-area-inset-bottom))}
+header{background:var(--head);padding:calc(14px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5}
+header>div{max-width:608px;margin:auto;display:flex;align-items:center;gap:12px;min-height:44px}
+h1{font:600 30px/1.05 var(--serif);margin:0;flex:1;overflow-wrap:anywhere}
+header button{background:none;border:0;min-width:44px;min-height:44px;font-size:16px;padding:0 6px}
+.btn{border:0;border-radius:12px;min-height:50px;padding:0 18px;background:var(--btn);color:var(--on);font-weight:650;width:100%}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.bad{background:transparent;color:var(--bad)}
+.btn:disabled{opacity:.5}
+input,textarea,select{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:12px;min-height:48px}
+#f-review{font:italic 500 21px/1.35 var(--serif)}
+textarea{resize:vertical;min-height:110px}
+label{display:block;font-weight:600;margin:18px 0 6px}
+.tools{display:grid;grid-template-columns:1fr auto;gap:8px;margin:16px 0 10px}
+.tools select{width:auto}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:3px;margin:0 -3px 14px}
+.chips button,.seg button{border:1.5px solid var(--line);background:transparent;border-radius:12px;min-height:44px;padding:0 14px;white-space:nowrap}
+.chips [aria-pressed=true],.seg [aria-pressed=true]{background:var(--btn);color:var(--on);border-color:var(--btn);font-weight:650}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg button{padding:0 4px}
+ul{list-style:none;margin:0;padding:0}
+.row{display:flex;gap:14px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 0;align-items:center}
+.cover{width:60px;height:88px;flex:none;border-radius:3px 6px 6px 3px;overflow:hidden;background:#c3dcc9;color:var(--on);display:grid;place-items:center;box-shadow:0 2px 7px #0000001f;position:relative}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover.cloth::after{content:"";position:absolute;inset:5px 5px 5px 9px;border:1px solid #3f424659;border-radius:2px}
+.cover span{font:600 11.5px/1.1 var(--serif);padding:7px 5px 7px 9px;text-align:center;overflow:hidden;max-height:100%;overflow-wrap:anywhere}
+.cover.big{width:130px;height:192px}.cover.big span{font-size:23px;padding:12px 12px 12px 19px}.cover.big.cloth::after{inset:9px 9px 9px 16px}
+.info{flex:1;min-width:0}
+.info b{font:600 22px/1.1 var(--serif);display:block;overflow-wrap:anywhere}
+.info small{color:var(--mut);font-size:14px;display:block;margin-top:3px}
+.tag{display:inline-block;background:var(--tag);border-radius:4px;padding:2px 8px;margin-top:6px;font-size:14px;overflow-wrap:anywhere}
+.score{flex:none;align-self:flex-start;text-align:center;font:600 21px/1 var(--serif);font-variant-numeric:lining-nums;width:42px;padding:9px 0 19px;margin-top:-14px;background:var(--ribbon);clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%)}
+.score svg{display:block;margin:0 auto 4px;width:20px;height:20px}
+.dots{grid-template-columns:repeat(3,1fr)}.dots button::before{content:"";display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:7px;vertical-align:-2px;border:1px solid #0002;background:var(--c)}
+.shelf{display:block;width:100%;height:84px;margin-top:14px}
+.sun{fill:var(--sun);stroke:var(--sun)}
+.empty{text-align:center;padding:48px 12px;color:var(--mut)}.empty svg{width:150px;height:120px}
+.empty h2{color:var(--ink);font:600 28px/1.1 var(--serif);margin:14px 0 6px}
+.dock{position:fixed;inset:auto 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:6}
+.dock>div{max-width:608px;margin:auto;display:flex;gap:10px}
+.head{display:flex;gap:16px;margin-top:18px;align-items:flex-end}.head .btn{min-height:46px}
+.arc{position:relative;width:100%;max-width:370px;margin:8px auto 0;aspect-ratio:2/1.18}
+.arc button{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;background:none;padding:3px;border-radius:50%}
+.arc svg{width:100%;height:100%;fill:var(--off);stroke:var(--off);transition:fill .15s,stroke .15s}
+.arc .on svg{fill:var(--sun);stroke:var(--sun)}
+.arc .half svg{fill:url(#half);stroke:url(#half)}
+.arc .step{top:80%;width:52px;height:52px;margin:-26px 0 0 -26px;border:1.5px solid var(--line);background:var(--card);font-size:26px;line-height:1}
+.arc .step:disabled{opacity:.4}
+.arc output{position:absolute;left:34%;right:34%;bottom:4%;text-align:center;color:var(--mut)}
+.arc output b{display:block;font:600 62px/1 var(--serif);font-variant-numeric:lining-nums;color:var(--ink)}
+.link{background:none;border:0;text-decoration:underline;min-height:44px;color:var(--mut);display:block;margin:auto}
+#cam{position:relative;background:#000;border-radius:14px;overflow:hidden;margin-top:16px;aspect-ratio:4/3}
+#cam video{width:100%;height:100%;object-fit:cover}
+#cam i{position:absolute;inset:28% 10%;border:3px solid #fbe7b8;border-radius:10px}
+.note{color:var(--mut);font-size:15px}.err{color:var(--bad)}
+.isbn{display:grid;grid-template-columns:1fr auto;gap:8px}.isbn .btn{width:auto}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--ink);color:var(--bg);padding:13px 16px;border-radius:12px;z-index:20}
+#shareImg{width:100%;max-width:330px;display:block;margin:18px auto;border-radius:12px;box-shadow:0 3px 16px #0003}
+h2.sec{font:600 26px/1.2 var(--serif);margin:28px 0 6px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div><button id="back" aria-label="Volver" hidden>Volver</button><h1 id="title">Soles</h1><button id="gear">Ajustes</button></div></header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="half" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0"><stop offset=".5" style="stop-color:var(--sun)"/><stop offset=".5" style="stop-color:var(--off)"/></linearGradient></svg>
+<main>
+<section class="view" id="v-lib">
+  <svg class="shelf" id="shelf" viewBox="0 0 400 84" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div class="tools"><input id="q" type="search" placeholder="Buscar título, autor, préstamo" aria-label="Buscar">
+  <select id="sort" aria-label="Ordenar"><option value="new">Recientes</option><option value="sun">Más Soles</option><option value="az">Título</option></select></div>
+  <div class="chips" id="chips"></div>
+  <p class="note" id="syncBar" role="status" hidden></p>
+  <ul id="list"></ul>
+  <div class="empty" id="empty"></div>
+  <div class="dock"><div><button class="btn" id="add">Agregar libro</button></div></div>
+</section>
+
+<section class="view" id="v-add" hidden>
+  <div id="cam"><video playsinline muted></video><i></i></div>
+  <p class="note" id="scanMsg" role="status"></p>
+  <button class="btn alt" id="rescan" hidden>Volver a escanear</button>
+  <label for="isbn">O escribí el ISBN</label>
+  <form class="isbn" id="isbnForm"><input id="isbn" inputmode="text" autocomplete="off" placeholder="978…"><button class="btn">Buscar</button></form>
+  <p class="note">Los libros viejos no suelen traerlo.</p>
+  <button class="btn alt" id="manual">Cargar a mano</button>
+</section>
+
+<section class="view" id="v-book" hidden>
+  <p class="note" id="bookMsg" role="status" hidden></p>
+  <div class="head"><div class="cover big" id="bCover"></div><div style="flex:1"><button class="btn alt" id="photo">Foto de la tapa</button><input type="file" id="photoFile" accept="image/*" hidden></div></div>
+  <label>Tus Soles</label>
+  <div class="arc" id="arc" role="group" aria-label="Calificación en Soles"><button type="button" class="step" id="less" style="left:27%" aria-label="Medio Sol menos">−</button><button type="button" class="step" id="more" style="left:73%" aria-label="Medio Sol más">+</button></div>
+  <button class="link" id="unrate">Quitar calificación</button>
+  <label for="f-review">Mini reseña</label><textarea id="f-review" placeholder="¿Qué te dejó este libro?"></textarea>
+  <label>Estado</label><div class="seg" id="seg"></div>
+  <label for="f-lent">Prestado a</label><input id="f-lent" placeholder="Vacío si lo tenés vos">
+  <label for="f-title">Título</label><input id="f-title">
+  <label for="f-author">Autor</label><input id="f-author">
+  <label for="f-summary">Resumen</label><textarea id="f-summary"></textarea>
+  <label for="f-publisher">Editorial</label><input id="f-publisher">
+  <label for="f-year">Año</label><input id="f-year" inputmode="numeric">
+  <label for="f-pages">Páginas</label><input id="f-pages" inputmode="numeric">
+  <label for="f-isbn">ISBN</label><input id="f-isbn">
+  <p><button class="btn bad" id="del">Borrar libro</button></p>
+  <div class="dock"><div><button class="btn alt" id="share">Compartir</button><button class="btn" id="save">Guardar</button></div></div>
+</section>
+
+<section class="view" id="v-share" hidden>
+  <img id="shareImg" alt="Tarjeta para compartir">
+  <label for="shareText">Mensaje</label><textarea id="shareText" rows="6"></textarea>
+  <div class="dock"><div><button class="btn alt" id="shareTxt">Solo texto</button><button class="btn" id="shareGo">Enviar tarjeta</button></div></div>
+</section>
+
+<section class="view" id="v-set" hidden>
+  <h2 class="sec">Ex libris</h2>
+  <label for="owner">¿De quién es la biblioteca?</label><input id="owner" maxlength="30" placeholder="Nombre">
+  <p class="note">Aparece en la portada y al pie de las tarjetas.</p>
+  <label>Color</label><div class="seg dots" id="colors"></div>
+  <h2 class="sec">Copia automática</h2>
+  <p class="note" id="syncState" role="status"></p>
+  <label for="repo">Repositorio privado</label><input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="usuario/soles-datos">
+  <label for="token">Llave de GitHub</label><input id="token" type="password" autocomplete="off" placeholder="Pegala una sola vez">
+  <p class="note">En un celular nuevo, conectá el mismo repositorio y tus libros vuelven.</p>
+  <p><button class="btn" id="link">Conectar</button></p>
+  <p><button class="btn alt" id="retry" hidden>Copiar ahora</button></p>
+  <p><button class="btn bad" id="unlink" hidden>Apagar copia automática</button></p>
+  <h2 class="sec">Copia en un archivo</h2>
+  <p class="note">Por si querés tener una más, en Drive o en tu correo.</p>
+  <p class="note" id="lastBk"></p>
+  <p><button class="btn alt" id="exp">Exportar biblioteca</button></p>
+  <p><button class="btn alt" id="imp">Importar respaldo</button><input type="file" id="impFile" accept=".json,application/json" hidden></p>
+  <h2 class="sec">Google Books</h2>
+  <p class="note">Sin clave, la app busca solo en Open Library. Con tu clave de Google Books encuentra más portadas y resúmenes.</p>
+  <label for="key">Clave de API</label><input id="key" autocomplete="off" spellcheck="false">
+  <p><button class="btn alt" id="saveKey">Guardar clave</button></p>
+</section>
+</main>
+<div id="toast" role="status" hidden></div>
+<script src="zxing.min.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
