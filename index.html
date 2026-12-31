@@ -57,7 +57,7 @@ label{display:block;font-weight:600;margin:18px 0 6px}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--mut)}
 .chips button,.seg button{border:1.5px solid var(--line);background:transparent;border-radius:12px;min-height:44px;padding:0 14px;white-space:nowrap}
 .chips [aria-pressed=true],.seg [aria-pressed=true]{background:var(--btn);color:var(--on);border-color:var(--btn);font-weight:650}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg button{padding:0 4px}.seg.two{grid-template-columns:1fr 1fr}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg button{padding:0 4px}.when{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg.two{grid-template-columns:1fr 1fr}
 ul{list-style:none;margin:0;padding:0}
 .row{display:flex;gap:14px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 0;align-items:center}
 .cover{width:60px;height:88px;flex:none;border-radius:3px 6px 6px 3px;overflow:hidden;background:#c3dcc9;color:var(--on);display:grid;place-items:center;box-shadow:0 2px 7px #0000001f;position:relative}
@@ -94,6 +94,8 @@ ul{list-style:none;margin:0;padding:0}
 .arc output{position:absolute;left:34%;right:34%;bottom:4%;text-align:center;color:var(--mut)}
 .arc output b{display:block;font:600 62px/1 var(--serif);font-variant-numeric:lining-nums;color:var(--ink)}
 .link{background:none;border:0;text-decoration:underline;min-height:44px;color:var(--mut);display:block;margin:auto}
+a.link{text-align:center;padding-top:12px}
+#noKey{background:var(--ribbon);color:var(--ink);border:0;border-radius:12px;padding:12px 14px;margin-top:14px;width:100%;text-align:left}
 #cam{position:relative;background:#000;border-radius:14px;overflow:hidden;margin-top:16px;aspect-ratio:4/3}
 #frame,#cam i{pointer-events:none}#shot .btn{padding:0 6px}
 .camBtns{display:flex;gap:10px;margin:12px 0}.camBtns .btn{padding:0 8px}
@@ -124,6 +126,7 @@ h2.sec{font:600 26px/1.2 var(--serif);margin:28px 0 6px}
 </section>
 
 <section class="view" id="v-add" hidden>
+  <button id="noKey" hidden>Falta la clave de Google Books en este celular. Sin ella casi no hay portadas ni resúmenes. <u>Cargarla</u></button>
   <div id="cam"><video playsinline muted></video><i></i></div>
   <p class="note" id="scanMsg" role="status"></p>
   <div class="camBtns"><button class="btn alt" id="codePhoto">Foto del código</button><button class="btn alt" id="camSwap" hidden>Cambiar cámara</button></div>
@@ -137,6 +140,9 @@ h2.sec{font:600 26px/1.2 var(--serif);margin:28px 0 6px}
 
 <section class="view" id="v-book" hidden>
   <p class="note" id="bookMsg" role="status" hidden></p>
+  <form id="ask" hidden><label for="askT">No aparece por código. ¿Cómo se llama?</label>
+    <div class="isbn"><input id="askT" placeholder="Título y autor" autocomplete="off"><button class="btn" id="askGo">Buscar</button></div>
+    <a class="link" id="askWeb" target="_blank" rel="noopener">Ver este código en Google</a></form>
   <div id="cands" hidden><h2 class="sec">¿Es alguno de estos?</h2><ul id="candList"></ul><button class="link" id="candNo">Ninguno</button></div>
   <div class="head"><div class="cover big" id="bCover"></div><div class="side"><button class="btn alt" id="photo">Sacar foto</button><button class="btn alt" id="gallery">Elegir de galería</button><button class="btn alt" id="refill">Buscar datos</button><input type="file" id="photoFile" accept="image/*" hidden></div></div>
   <label>Tus Soles</label>
@@ -144,6 +150,7 @@ h2.sec{font:600 26px/1.2 var(--serif);margin:28px 0 6px}
   <button class="link" id="unrate">Quitar calificación</button>
   <label for="f-review">Mini reseña</label><textarea id="f-review" placeholder="¿Qué te dejó este libro?"></textarea>
   <label>Estado</label><div class="seg" id="seg"></div>
+  <div id="readBox" hidden><label for="readM">¿Cuándo lo leíste?</label><div class="when"><select id="readM" aria-label="Mes"></select><select id="readY" aria-label="Año"></select></div></div>
   <label>¿De quién es el libro?</label><div class="seg two" id="own"></div>
   <div id="lentBox"><label for="f-lent">Se lo presté a</label><input id="f-lent" placeholder="Vacío si lo tenés vos"></div>
   <div id="fromBox" hidden><label for="f-from">¿Quién te lo prestó?</label><input id="f-from" placeholder="Nombre"></div>
@@ -186,12 +193,13 @@ h2.sec{font:600 26px/1.2 var(--serif);margin:28px 0 6px}
   <h2 class="sec">Google Books</h2>
   <p class="note">Sin clave, la app busca solo en Open Library. Con tu clave de Google Books encuentra más portadas y resúmenes.</p>
   <label for="key">Clave de API</label><input id="key" autocomplete="off" spellcheck="false">
+  <p class="note" id="keyState" role="status"></p>
   <p><button class="btn alt" id="saveKey">Guardar clave</button></p>
 </section>
 </main>
 <div id="shot" role="dialog" aria-label="Sacar foto de la tapa" hidden><video playsinline muted></video><div id="frame"></div><p>Encuadrá la tapa en el marco</p><div class="bar"><button class="btn alt" id="shotNo">Cancelar</button><button class="btn" id="shotGo" disabled>Sacar foto</button><button class="btn alt" id="shotNative">Cámara del celular</button><button class="btn alt" id="shotSwap">Cambiar cámara</button></div><input type="file" id="shotFile" accept="image/*" capture="environment" hidden></div>
 <div id="toast" role="status" hidden></div>
 <script src="zxing.min.js" defer></script>
-<script src="app.js?v=12" defer></script>
+<script src="app.js?v=14" defer></script>
 </body>
 </html>
